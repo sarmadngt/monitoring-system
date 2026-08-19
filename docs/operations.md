@@ -5,16 +5,40 @@
 ```
 monitoring/
 ├── docker-compose.yml       # VictoriaMetrics + vmagent, parameterized via .env
-├── .env                     # active values (gitignored) — PRODUCTION as of 2026-08-12
+├── .env                     # active values — PRODUCTION as of 2026-08-12.
+│                            #   committed: it holds no credentials, only
+│                            #   image tags, ports and the data path
 ├── .env.example             # documents validation vs production values
 ├── telegraf/
 │   ├── telegraf.conf        # agent + inputs (clean, no default bloat)
-│   └── telegraf.d/
-│       └── victoriametrics.conf   # outputs.influxdb -> vmagent
-│   (mirrored onto /etc/telegraf/ on the host — see "Redeploying Telegraf config" below)
-├── netbox/                  # nested netbox-docker checkout, own compose project
+│   ├── telegraf.d/
+│   │   └── victoriametrics.conf   # outputs.influxdb -> vmagent
+│   └── influxdata-archive.key     # InfluxData repo signing key, for installing
+│                                  #   Telegraf on a new host (docs/bootstrap.md)
+│   (telegraf.conf + telegraf.d/ are mirrored onto /etc/telegraf/ on the host
+│    — see "Redeploying Telegraf config" below)
+├── netbox/                  # git SUBMODULE -> netbox-community/netbox-docker
+│                            #   (tag 5.0.2). Empty until `git submodule update
+│                            #   --init`. Own compose project, own lifecycle.
+├── netbox-local/            # this host's NetBox overlay: port mapping + env
+│                            #   templates with secrets stubbed. Applied by
+│                            #   scripts/netbox-apply-local.sh
+├── discovery/               # nmap -> NetBox importer + SNMP probe (own README,
+│                            #   own .env and venv, both gitignored)
+├── scripts/
+│   ├── cutover-vmagent.sh   # checked Telegraf -> vmagent cutover, self-rolling-back
+│   └── netbox-apply-local.sh # copy netbox-local/ into the submodule
+├── docs/
+│   ├── architecture.md      # data flow and design rationale
+│   ├── bootstrap.md         # standing the whole stack up on another machine
+│   ├── operations.md        # this file
+│   └── queries.md           # example PromQL
 └── victoriametrics/         # empty; production data is at /var/lib/victoria-metrics
 ```
+
+Cloning this onto a new host is a documented procedure, not an exercise —
+see `docs/bootstrap.md`, including what is deliberately *not* in git (the
+two credential sets, the TSDB, the NetBox database).
 
 vmagent's disk buffer is a named Docker volume (`vmagent-buffer`), not a path
 in this directory — it is a transient spool, not data to back up. Inspect it
@@ -215,7 +239,15 @@ cd netbox && docker compose up -d      # or down / ps / logs
 ```
 
 Web UI: `http://<host>:8000/`, credentials in `netbox/env/netbox.env`.
-Populated by the sibling `~/discovery` project (nmap → NetBox import).
+Populated by the `discovery/` project in this repo (nmap → NetBox import).
+
+`netbox/` is a **git submodule** of upstream netbox-docker, so on a fresh
+clone it is an empty directory until `git submodule update --init`. The two
+things this host changes about it — the `:8000` port mapping and the
+credentials in `env/*.env` — are not inside the submodule; they live in
+`netbox-local/` and are applied with `./scripts/netbox-apply-local.sh`. The
+env templates there carry `CHANGEME` in place of every secret, so the real
+credentials exist only on this host. See `netbox-local/README.md`.
 
 ## Version pinning
 

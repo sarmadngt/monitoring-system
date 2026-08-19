@@ -35,6 +35,25 @@ since it's a different lifecycle. Bring it up/down from inside that
 directory: `cd netbox && docker compose up -d`. Web UI on port 8000,
 credentials in `netbox/env/netbox.env`.
 
-Populated by the `~/discovery` project (nmap scan → NetBox import),
-which lives as a sibling directory and talks to NetBox over its API.
-# monitoring-system
+Populated by the `discovery/` project in this repo (nmap scan → NetBox import),
+which talks to NetBox over its API.
+
+`netbox/` is tracked as a **git submodule**, so a fresh clone needs
+`git submodule update --init` before it has any content — and its
+`env/*.env` secrets and `docker-compose.override.yml` are *not* in this
+repo. See `docs/bootstrap.md` for how to restore them.
+
+## Discovery: nmap → NetBox
+
+`discovery/` scans the `172.17.2.0/24` LAN with nmap and upserts each live
+host into NetBox as a DCIM Device + IPAM records, plus an SNMP reachability
+probe. It has its own `README.md`, its own `.env` (holds a live NetBox API
+token — gitignored) and its own Python virtualenv (`venv/`, also
+gitignored, rebuilt per machine — see `docs/bootstrap.md`).
+
+## Setting this up on another machine
+
+Everything needed is in this directory. `docs/bootstrap.md` is the
+start-to-finish procedure: host packages (Telegraf via the InfluxData
+repo, using the signing key kept at `telegraf/influxdata-archive.key`),
+the submodule, the `.env` files, and the discovery virtualenv.
