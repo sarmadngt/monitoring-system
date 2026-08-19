@@ -1,0 +1,55 @@
+services:
+  victoriametrics:
+    image: victoriametrics/victoria-metrics:${VM_IMAGE_TAG:-v1.149.0}
+    container_name: ${VM_CONTAINER_NAME:-victoriametrics}
+    restart: unless-stopped
+
+    ports:
+      - "${VM_PORT:-8428}:8428"
+
+    volumes:
+      - ${VM_DATA_DIR:-/var/lib/victoria-metrics}:/victoria-metrics-data
+
+    command:
+      - "-storageDataPath=/victoria-metrics-data"
+
+  # Write-path buffer between Telegraf and VictoriaMetrics.
+  #
+  # Telegraf writes InfluxDB line protocol here instead of straight to
+  # VictoriaMetrics; vmagent parses it, buffers to disk, and forwards to
+  # VictoriaMetrics via Prometheus remote write. If VictoriaMetrics is down,
+  # restarting, or briefly unreachable, metrics queue on disk instead of
+  # being dropped by Telegraf. See docs/architecture.md.
+  #
+  # Bound to 127.0.0.1 only: the sole writer is the host's Telegraf. If a
+  # remote collector ever needs to write here (the SNMP path), change this to
+  # publish on all interfaces and firewall it deliberately.
+  vmagent:
+    image: victoriametrics/vmagent:${VMAGENT_IMAGE_TAG:-v1.149.0}
+    container_name: ${VMAGENT_CONTAINER_NAME:-vmagent}
+    restart: unless-stopped
+
+    depends_on:
+      - victoriametrics
+
+    ports:
+      - "127.0.0.1:${VMAGENT_PORT:-8429}:8429"
+
+    volumes:
+      - vmagent-buffer:/vmagent-remotewrite-data
+
+    command:
+      - "-httpListenAddr=:8429"
+      # Service name, not a container IP — stable across recreates.
+      - "-remoteWrite.url=http://victoriametrics:8428/api/v1/write"
+      - "-remoteWrite.tmpDataPath=/vmagent-remotewrite-data"
+      # Cap the on-disk queue so a long VictoriaMetrics outage cannot fill
+      # the host disk. Oldest buffered data is dropped past this limit.
+      - "-remoteWrite.maxDiskUsagePerURL=${VMAGENT_MAX_DISK_USAGE:-1GiB}"
+
+# Named volume, not a bind mount like VictoriaMetrics uses: this is a
+# transient spool, not the system of record. It must survive a container
+# recreate (that is the point of the buffer), but it is not backed up and
+# has no fixed host path to protect.
+volumes:
+  vmagent-buffer:
