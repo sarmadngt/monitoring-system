@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  webui-test:
+    name: webui backend tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+
+      - name: Install webui backend dependencies
+        run: |
+          python3 -m venv venv
+          venv/bin/pip install -r requirements-dev.txt
+
+      - name: Run pytest
+        working-directory: webui
+        run: ../venv/bin/pytest -v
+
+  pipeline-test:
+    name: pipeline tests (standalone — no webui dependency)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+
+      - name: Install test-only dependency (pytest — pipeline itself is stdlib-only)
+        run: |
+          python3 -m venv venv
+          venv/bin/pip install -r requirements-dev.txt
+
+      - name: Run pytest
+        working-directory: pipeline/mib
+        run: ../../venv/bin/pytest -v
+
+  frontend-build:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+          cache: "npm"
+          cache-dependency-path: webui/frontend/package-lock.json
+
+      - name: Install and build
+        working-directory: webui/frontend
+        run: |
+          npm ci
+          npm run build
+
+  telegraf-config-validate:
+    name: Validate example Telegraf config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Telegraf
+        run: |
+          curl -fsSL https://repos.influxdata.com/influxdata-archive.key | sudo gpg --dearmor -o /usr/share/keyrings/influxdata-archive-keyring.gpg
+          echo "deb [signed-by=/usr/share/keyrings/influxdata-archive-keyring.gpg] https://repos.influxdata.com/debian stable main" | sudo tee /etc/apt/sources.list.d/influxdata.list
+          sudo apt-get update
+          sudo apt-get install -y telegraf
+
+      - name: Generate an example config from devices.json.example
+        run: |
+          cp telegraf/snmp/devices.json.example telegraf/snmp/devices.json
+          # gen_telegraf.py needs a well-formed (but not real) SNMPv3 profile
+          # to write TOML — it never contacts a device unless --verify is
+          # passed, which this step deliberately does not use.
+          cat > pipeline/probe/.env <<'ENV'
+          SNMP_V3_USER=ci-placeholder
+          SNMP_V3_AUTH_PROTO=SHA
+          SNMP_V3_AUTH_PASS=ci-placeholder-pass
+          SNMP_V3_PRIV_PROTO=AES
+          SNMP_V3_PRIV_PASS=ci-placeholder-pass
+          SNMP_TIMEOUT=2
+          SNMP_RETRIES=1
+          ENV
+          cd pipeline/probe
+          python3 gen_telegraf.py
+
+      - name: Validate the generated config (syntax only — no real devices to poll)
+        env:
+          SNMP_V3_USER: ci-placeholder
+          SNMP_V3_AUTH_PROTO: SHA
+          SNMP_V3_AUTH_PASS: ci-placeholder-pass
+          SNMP_V3_PRIV_PROTO: AES
+          SNMP_V3_PRIV_PASS: ci-placeholder-pass
+        run: |
+          telegraf config check \
+            --config telegraf/telegraf.conf \
+            --config-directory telegraf/telegraf.d

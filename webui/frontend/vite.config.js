@@ -1,0 +1,14 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+// Built output lands in dist/, which the FastAPI app mounts and serves. In
+// dev, `npm run dev` proxies /api to the backend so the two run side by side
+// on different ports without CORS in the picture.
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    port: 5173,
+    proxy: { '/api': 'http://127.0.0.1:8088' },
+  },
+  build: { outDir: 'dist', emptyOutDir: true },
+})

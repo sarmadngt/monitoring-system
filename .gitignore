@@ -1,3 +1,8 @@
 victoriametrics/data/
 *.log
 _latex_monitoring_system/
+
+# Python — applies everywhere in the repo, not just one subproject
+__pycache__/
+*.pyc
+.pytest_cache/

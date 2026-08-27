@@ -1,0 +1,22 @@
+[
+  {
+    "ip": "192.0.2.1",
+    "name": "example-fw01",
+    "profile": "fortigate",
+    "site": "example-site",
+    "role": "firewall",
+    "model": "",
+    "interval": "",
+    "enabled": true
+  },
+  {
+    "ip": "192.0.2.2",
+    "name": "example-sw01",
+    "profile": "fortiswitch",
+    "site": "example-site",
+    "role": "switch",
+    "model": "",
+    "interval": "",
+    "enabled": true
+  }
+]

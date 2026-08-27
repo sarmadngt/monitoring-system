@@ -1,0 +1,13 @@
+# Everything in requirements.txt, plus the test runner.
+#
+#   python3 -m venv venv && venv/bin/pip install -r requirements-dev.txt
+#
+#   venv/bin/pytest webui/backend/tests       # backend + walk-planner tests
+#   cd pipeline/mib && ../../venv/bin/pytest  # MIB resolver tests
+#
+# pytest is the only dependency the pipeline's own tests need — the pipeline
+# code under test has no third-party imports at all.
+
+-r requirements.txt
+
+pytest==8.4.2

@@ -1,0 +1,30 @@
+# MIB object names to poll on a FortiGate.
+# Names, not OIDs — resolved per device from that device's own MIB mapping.
+# Check availability first with:  ./gen_device_config.py --ip <ip> --list-names
+
+# --- identity and uptime (SNMPv2-MIB) ---
+sysName
+sysUpTime
+
+# --- interfaces (IF-MIB) — the whole extended table ---
+ifXEntry
+ifEntry
+
+# --- FortiGate system health (FORTINET-FORTIGATE-MIB) ---
+fgSysVersion
+fgSysCpuUsage
+fgSysMemUsage
+fgSysMemCapacity
+fgSysDiskUsage
+fgSysDiskCapacity
+fgSysSesCount
+fgSysSesRate1
+fgSysLowMemUsage
+
+# --- IPsec VPN ---
+fgVpnTunnelUpCount
+fgVpnTunEntry
+
+# --- HA cluster ---
+fgHaSystemMode
+fgHaStatsEntry

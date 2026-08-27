@@ -1,4 +1,0 @@
-.env
-venv/
-output/*.xml
-__pycache__/

@@ -19,7 +19,7 @@ services:
   # VictoriaMetrics; vmagent parses it, buffers to disk, and forwards to
   # VictoriaMetrics via Prometheus remote write. If VictoriaMetrics is down,
   # restarting, or briefly unreachable, metrics queue on disk instead of
-  # being dropped by Telegraf. See docs/architecture.md.
+  # being dropped by Telegraf. See README.md.
   #
   # Bound to 127.0.0.1 only: the sole writer is the host's Telegraf. If a
   # remote collector ever needs to write here (the SNMP path), change this to

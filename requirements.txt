@@ -1,0 +1,14 @@
+# Python dependencies for the web UI backend (webui/backend/).
+#
+# The pipeline itself (pipeline/probe/, pipeline/mib/) needs NONE of these —
+# it is pure standard library, deliberately, so it runs on a locked-down host
+# with no pip access. It depends only on a system python3 plus the net-snmp
+# binaries (snmpget/snmpwalk/snmpbulkwalk) and ping/nmap on $PATH.
+#
+#   python3 -m venv venv && venv/bin/pip install -r requirements.txt
+#
+# For running the test suites, use requirements-dev.txt instead.
+
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+pydantic==2.10.4

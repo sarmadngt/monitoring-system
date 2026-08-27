@@ -1,0 +1,14 @@
+# This installation's real device registry — site-specific, not template
+# content. See snmp/devices.json.example for the format.
+snmp/devices.json
+
+# Generated config — never hand-edited, always regenerable, and would
+# otherwise ship this installation's real device IPs and hostnames.
+#
+# Two naming conventions, one per generator, and BOTH must be ignored:
+#   snmp_<profile>.conf              pipeline/probe/gen_telegraf.py
+#   <mib_family>_<10-hex-sig>.conf   pipeline/mib/gen_fleet_config.py
+# The second rule was missing at first and the fleet path's files were
+# therefore committable — caught before a push, but only just.
+telegraf.d/snmp_*.conf
+telegraf.d/*_[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].conf
